@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>URL Shortener</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="data:,">
+</head>
+<body>
+
+<div class="container">
+    <h1>URL Shortener</h1>
+
+    <form>
+
+        <div>
+            <label for="url">Enter URL</label>
+            <input type="url" id="url" name="url" required>
+        </div>
+
+        <div>
+            <label for="shortCode">Enter shortCode (optional)</label>
+            <input type="text" id="shortCode" name="shortCode">
+        </div>
+
+        <button type="submit">Shorten</button>
+
+    </form>
+
+    <h2>Saved Links</h2>
+    <ul id="linksList"></ul>
+
+</div>
+
+<script>
+async function loadLinks() {
+    const response = await fetch("/links");
+    const data = await response.json();
+
+    const list = document.getElementById("linksList");
+    list.innerHTML = "";
+
+    for (let key in data) {
+        const li = document.createElement("li");
+
+        li.innerHTML = `
+            <a href="/${key}" target="_blank">
+                http://localhost:3000/${key}
+            </a>
+            → ${data[key]}
+            <button onclick="editLink('${key}')">Edit</button>
+            <button onclick="deleteLink('${key}')">Delete</button>
+        `;
+
+        list.appendChild(li);
+    }
+}
+
+// DELETE
+async function deleteLink(code) {
+    await fetch(`/delete/${code}`, { method: "DELETE" });
+    loadLinks();
+}
+
+// EDIT
+async function editLink(code) {
+    const newUrl = prompt("Enter new URL:");
+    if (!newUrl) return;
+
+    await fetch(`/edit/${code}`, {
+        method: "PUT",
+        body: new URLSearchParams({ url: newUrl })
+    });
+
+    loadLinks();
+}
+
+// FORM SUBMIT
+document.querySelector("form").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const formData = new FormData(this);
+
+    await fetch("/shorten", {
+        method: "POST",
+        body: new URLSearchParams(formData)
+    });
+
+    this.reset();
+    loadLinks();
+});
+
+// Load on start
+loadLinks();
+</script>
+
+</body>
+</html>
